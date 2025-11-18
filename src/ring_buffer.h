@@ -18,6 +18,9 @@ typedef struct so_ring_buffer_t {
 
 	/* TODO: Add syncronization primitives */
 	pthread_mutex_t lock;
+	pthread_cond_t full;
+	pthread_cond_t empty;
+	int no_stop;
 	
 } so_ring_buffer_t;
 
