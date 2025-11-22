@@ -9,15 +9,17 @@ int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 {
 	/* TODO: implement ring_buffer_init */
 
-	if (ring == NULL) {
+	if (!ring) {
+		perror("ALLOC ERROR");
 		return -1;
 	}
 
 	ring->cap = cap;
 	ring->data = malloc(cap);
 
-	if (ring->data == NULL) {
-		return -1;
+	if (!ring->data) {
+		perror("ALLOC ERROR");
+		exit(-1);
 	}
 
 	printf("%ld\n", ring->cap);
@@ -26,7 +28,7 @@ int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 	ring->write_pos = 0;
 	ring->read_pos = 0;
 
-	printf("%ld %ld %ld\n", ring->write_pos, ring->read_pos, ring->cap);
+	// printf("%ld %ld %ld\n", ring->write_pos, ring->read_pos, ring->cap);
 	ring->no_stop = 1;
 
 	// Mutex
@@ -36,8 +38,6 @@ int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 	// Cond init
 	pthread_cond_init(&ring->full, NULL);
 	pthread_cond_init(&ring->empty, NULL);
-
-
 
 	return 1;
 }
@@ -59,9 +59,9 @@ ssize_t ring_buffer_enqueue(so_ring_buffer_t *ring, void *data, size_t size)
 		pthread_mutex_unlock(&ring->lock);
 		return 0;
 	}
-	
+
 	memcpy(ring->data + ring->write_pos, data, size);
-	
+
 	ring->write_pos += size;
 	ring->write_pos = ring->write_pos % ring->cap;
 
@@ -90,10 +90,9 @@ ssize_t ring_buffer_dequeue(so_ring_buffer_t *ring, void *data, size_t size)
 	}
 
 	if (ring->read_pos == ring->write_pos) {
-		// pthread_mutex_unlock(&ring->lock);
+		pthread_mutex_unlock(&ring->lock);
 		return 0;
 	}
-	
 
 	memcpy(data, ring->data + ring->read_pos, size);
 
@@ -110,31 +109,21 @@ void ring_buffer_destroy(so_ring_buffer_t *ring)
 {
 	/* TODO: Implement ring_buffer_destroy */
 	// (void) ring;
-	
+
 	free(ring->data);
 	pthread_mutex_destroy(&ring->lock);
 	pthread_cond_destroy(&ring->full);
 	pthread_cond_destroy(&ring->empty);
-
-
 }
 
 void ring_buffer_stop(so_ring_buffer_t *ring)
 {
 	/* TODO: Implement ring_buffer_stop */
-	// (void) ring;
-
-	// pthread_mutex_lock(&ring->lock);
-	// pthread_mutex_unlock(&ring->lock);
-
 	pthread_mutex_lock(&ring->lock);
+
 	ring->no_stop = 0;
-	// pthread_cond_broadcast(&ring->full);
 	pthread_cond_broadcast(&ring->full);
 	pthread_cond_broadcast(&ring->empty);
 
-	// pthread_cond_wait(&ring->empty, )
-
 	pthread_mutex_unlock(&ring->lock);
-
 }
