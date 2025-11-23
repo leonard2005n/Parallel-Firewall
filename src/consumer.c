@@ -13,12 +13,12 @@
 void *consumer_thread(void *arg)
 {
 	/* TODO: implement consumer thread */
-	// (void) ctx;
 	so_consumer_ctx_t *ctx = (so_consumer_ctx_t *)arg;
 
 	so_ring_buffer_t *ring = ctx->producer_rb;
+	heap_t *heap = ctx->heap;
 
-	// pthread_mutex_lock(&ring->lock);
+
 	while (1) {
 		so_packet_t *data = malloc(PKT_SZ);
 
@@ -30,29 +30,89 @@ void *consumer_thread(void *arg)
 		int res = ring_buffer_dequeue(ring, data, PKT_SZ);
 
 		if (res) {
-			int valid = process_packet(data);
-			unsigned long hash = packet_hash(data);
+			process_packet_t packet;
+
+			packet.valid = process_packet(data);
+			packet.hash = packet_hash(data);
 			so_hdr_t header = data->hdr;
+			packet.timestamp = header.timestamp;
+
 
 			pthread_mutex_lock(&ctx->output_lock);
+			heap_insert(heap, &packet);
 
-			if (valid) {
-				fprintf(ctx->out, "PASS %016lx %lu\n", hash, header.timestamp);
-				printf("PASS %016lx %lu\n", hash, header.timestamp);
-			} else {
-				fprintf(ctx->out, "DROP %016lx %lu\n", hash, header.timestamp);
-				printf("DROP %016lx %lu\n", hash, header.timestamp);
+			if (heap->size >= 50) {
+				pthread_cond_signal(&ctx->print);
 			}
 
 			pthread_mutex_unlock(&ctx->output_lock);
 
 		} else {
-			printf("SUGI PULA\n");
 			break;
 		}
 
 		free(data);
 	}
+
+
+	pthread_mutex_lock(&ctx->output_lock);
+
+	ctx->consumers--;
+
+	if (ctx->consumers == 0) {
+		ctx->done = 1;
+		pthread_cond_signal(&ctx->print);
+	}
+
+	pthread_mutex_unlock(&ctx->output_lock);
+
+	return NULL;
+}
+
+void *consumer_print(void *arg)
+{
+	so_consumer_ctx_t *ctx = (so_consumer_ctx_t *)arg;
+	heap_t *heap = ctx->heap;
+	process_packet_t *data = malloc(sizeof(process_packet_t));
+
+	char *aux;
+	
+	while (1) {
+
+		pthread_mutex_lock(&ctx->output_lock);
+
+		while (heap->size < 50 && !ctx->done) {
+			pthread_cond_wait(&ctx->print, &ctx->output_lock);
+		}
+
+		if (heap_empty(heap) &&  ctx->done) {
+			pthread_mutex_unlock(&ctx->output_lock);
+			break;
+		}
+
+
+		aux = heap_top(heap);
+		memcpy(data, aux, sizeof(process_packet_t));
+		heap_pop(heap);
+		
+		pthread_mutex_unlock(&ctx->output_lock);
+
+		if (data->valid == 1) {
+			fprintf(ctx->out, "PASS %016lx %d\n", data->hash, data->timestamp);
+			printf("PASS %016lx %d\n", data->hash, data->timestamp);
+		fflush(ctx->out);
+
+		} else {
+			fprintf(ctx->out, "DROP %016lx %d\n", data->hash, data->timestamp);
+			printf("DROP %016lx %d\n", data->hash, data->timestamp);
+		fflush(ctx->out);
+
+		}
+
+		fflush(ctx->out);
+	}
+	
+	free(data);
 
 	return NULL;
 }
@@ -71,15 +131,22 @@ int create_consumers(pthread_t *tids,
 	}
 
 	pthread_t pid;
-
+	pthread_cond_init(&arg->print, NULL);
 	arg->out = fopen(out_filename, "wt");
 	arg->producer_rb = rb;
+	arg->consumers = num_consumers;
+	arg->done = 0;
 	pthread_mutex_init(&arg->output_lock, NULL);
+
+	arg->heap = heap_init(sizeof(process_packet_t), cmp_function);
 
 	for (int i = 0; i < num_consumers; i++) {
 		pthread_create(&pid, NULL, consumer_thread, arg);
 		tids[i] = pid;
 	}
 
-	return num_consumers;
+	pthread_create(&pid, NULL, consumer_print, arg);
+	tids[num_consumers] = pid;
+
+	return num_consumers + 1;
 }

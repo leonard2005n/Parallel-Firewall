@@ -28,7 +28,16 @@ typedef struct __packed so_packet_t {
 	char payload[PKT_SZ - sizeof(so_hdr_t)];
 } so_packet_t;
 
+typedef struct {
+	int valid;
+	int timestamp;
+	unsigned long hash;
+} process_packet_t;
+
 unsigned long packet_hash(const so_packet_t *pkt);
 so_action_t process_packet(const so_packet_t *pkt);
+
+// Function that comapres two packages timestamp
+int cmp_function(const void *x, const void *y);
 
 #endif /* __SO_PACKET_H__ */

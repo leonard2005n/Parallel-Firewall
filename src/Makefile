@@ -6,7 +6,7 @@ CFLAGS := -Wall -Wextra
 CFLAGS += -ggdb -O0
 LDLIBS := -lpthread
 
-SRCS:= ring_buffer.c producer.c consumer.c packet.c $(UTILS_PATH)/log/log.c
+SRCS:= heap.c ring_buffer.c producer.c consumer.c packet.c $(UTILS_PATH)/log/log.c
 HDRS := $(patsubst %.c,%.h,$(SRCS))
 OBJS := $(patsubst %.c,%.o,$(SRCS))
 
