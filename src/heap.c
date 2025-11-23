@@ -1,9 +1,11 @@
-#include <min_heap.h>
+#include "heap.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <pthread.h>
 
 // Function that initialize a min heap
-heap_t *heap_init(size_t data_size, int (*func)(void *, void *)) 
+heap_t *heap_init(size_t data_size, int (*func)(const void *, const void *)) 
 {
 	heap_t *heap = malloc(sizeof(heap_t));
 
@@ -15,13 +17,17 @@ heap_t *heap_init(size_t data_size, int (*func)(void *, void *))
 	heap->data_size = data_size;
 	heap->capacity = CAPACITY;
 	heap->size = 0;
-	heap->arr = malloc(sizeof(data_size * heap->capacity));
+	heap->arr = malloc(data_size * heap->capacity);
+	heap->cmp = func;
 
-	if (!heap) {
+	if (!heap->arr) {
 		perror("heap arr malloc err");
 		exit(1);
 	}
-	
+
+	// pthread_cond_init(&heap->print, NULL);
+	// pthread_mutex_inti(&heap->lock);
+
 	return heap;
 }
 
@@ -100,6 +106,7 @@ void heap_pop(heap_t *heap)
 	// Copy the last elemt to the first position
 	memcpy(arr, arr + (heap->size - 1) * heap->data_size, heap->data_size);
 	heap->size--;
+	heap_pop_fix(heap, 0);
 }
 
 // Function that insert data in the heap
@@ -115,7 +122,7 @@ void heap_insert(heap_t *heap, void *data)
 	if (heap->size == heap->capacity) {
 		heap->capacity *= 2;
 
-		heap->arr = realloc(heap->arr, heap->capacity, heap->capacity * heap->data_size);
+		heap->arr = realloc(heap->arr, heap->capacity * heap->data_size);
 	}
 
 
@@ -138,7 +145,7 @@ void push_up(heap_t *heap, int pos)
 		changed = 0;
 		parent = GO_UP(pos);
 
-		if (pos = 0) {
+		if (pos == 0) {
 			free(aux);
 			return;
 		}

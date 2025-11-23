@@ -5,6 +5,7 @@
 
 #include "ring_buffer.h"
 #include "packet.h"
+#include "heap.h"
 
 typedef struct so_consumer_ctx_t {
 	struct so_ring_buffer_t *producer_rb;
@@ -12,6 +13,12 @@ typedef struct so_consumer_ctx_t {
 
     /* TODO: add synchronization primitives for timestamp ordering */
 	pthread_mutex_t output_lock;
+	pthread_cond_t print;
+
+	int consumers;
+	int done;
+
+	heap_t *heap;
 } so_consumer_ctx_t;
 
 int create_consumers(pthread_t *tids,

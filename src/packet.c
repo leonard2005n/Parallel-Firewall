@@ -48,3 +48,17 @@ so_action_t process_packet(const struct so_packet_t *pkt)
 
 	return DROP;
 }
+
+// Function that comapres two packages timestamp
+int cmp_function(const void *x, const void *y)
+{
+	const process_packet_t *a = x, *b = y;
+
+	if (a->timestamp > b->timestamp) {
+		return 1;
+	} else if (a->timestamp < b->timestamp) {
+		return -1;
+	} else {
+		return 0;
+	}
+}
