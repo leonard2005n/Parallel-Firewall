@@ -54,11 +54,10 @@ int cmp_function(const void *x, const void *y)
 {
 	const process_packet_t *a = x, *b = y;
 
-	if (a->timestamp > b->timestamp) {
+	if (a->timestamp > b->timestamp)
 		return 1;
-	} else if (a->timestamp < b->timestamp) {
+	else if (a->timestamp < b->timestamp)
 		return -1;
-	} else {
+	else
 		return 0;
-	}
 }

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
 #include "heap.h"
 #include <stdio.h>
 #include <string.h>
@@ -5,7 +7,7 @@
 #include <pthread.h>
 
 // Function that initialize a min heap
-heap_t *heap_init(size_t data_size, int (*func)(const void *, const void *)) 
+heap_t *heap_init(size_t data_size, int (*func)(const void *, const void *))
 {
 	heap_t *heap = malloc(sizeof(heap_t));
 
@@ -24,9 +26,6 @@ heap_t *heap_init(size_t data_size, int (*func)(const void *, const void *))
 		perror("heap arr malloc err");
 		exit(1);
 	}
-
-	// pthread_cond_init(&heap->print, NULL);
-	// pthread_mutex_inti(&heap->lock);
 
 	return heap;
 }
@@ -56,8 +55,7 @@ void heap_pop_fix(heap_t *heap, int pos)
 		exit(1);
 	}
 
-	do
-	{
+	do {
 		changed = 0;
 		min = p;
 		l = GO_LEFT(p);
@@ -69,15 +67,13 @@ void heap_pop_fix(heap_t *heap, int pos)
 		}
 
 		if (l < heap->size) {
-			if (heap->cmp(arr + min * heap->data_size, arr + l * heap->data_size) > 0) {
+			if (heap->cmp(arr + min * heap->data_size, arr + l * heap->data_size) > 0)
 				min = l;
-			}
 		}
 
 		if (r < heap->size) {
-			if (heap->cmp(arr + min * heap->data_size, arr + r * heap->data_size) > 0) {
+			if (heap->cmp(arr + min * heap->data_size, arr + r * heap->data_size) > 0)
 				min = r;
-			}
 		}
 
 		if (min != p) {
@@ -97,9 +93,8 @@ void heap_pop_fix(heap_t *heap, int pos)
 // Function that deletes the first element
 void heap_pop(heap_t *heap)
 {
-	if (heap_empty(heap)) {
+	if (heap_empty(heap))
 		return;
-	}
 
 	char *arr = heap->arr;
 
@@ -124,8 +119,6 @@ void heap_insert(heap_t *heap, void *data)
 
 		heap->arr = realloc(heap->arr, heap->capacity * heap->data_size);
 	}
-
-
 }
 
 // Function that fixex the inserrion of the heap
@@ -160,7 +153,13 @@ void push_up(heap_t *heap, int pos)
 		}
 
 		pos = parent;
-	} while(changed);
+	} while (changed);
 
 	free(aux);
+}
+
+void free_heap(heap_t *heap)
+{
+	free(heap->arr);
+	free(heap);
 }
