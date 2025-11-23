@@ -17,15 +17,16 @@ void *consumer_thread(void *arg)
 
 	so_ring_buffer_t *ring = ctx->producer_rb;
 	heap_t *heap = ctx->heap;
+	so_packet_t *data = malloc(PKT_SZ);
 
+	if (!data) {
+		perror("ALLOC ERROR");
+		exit(-1);
+	}
 
 	while (1) {
-		so_packet_t *data = malloc(PKT_SZ);
 
-		if (!data) {
-			perror("ALLOC ERROR");
-			exit(-1);
-		}
+
 
 		int res = ring_buffer_dequeue(ring, data, PKT_SZ);
 
@@ -41,19 +42,20 @@ void *consumer_thread(void *arg)
 			pthread_mutex_lock(&ctx->output_lock);
 			heap_insert(heap, &packet);
 
-			if (heap->size >= 50) {
+
+			if (heap->size > 50) {
 				pthread_cond_signal(&ctx->print);
 			}
+		
 
 			pthread_mutex_unlock(&ctx->output_lock);
 
 		} else {
 			break;
 		}
-
-		free(data);
 	}
 
+	free(data);
 
 	pthread_mutex_lock(&ctx->output_lock);
 
@@ -85,31 +87,28 @@ void *consumer_print(void *arg)
 			pthread_cond_wait(&ctx->print, &ctx->output_lock);
 		}
 
-		if (heap_empty(heap) &&  ctx->done) {
+		if (heap_empty(heap) && ctx->done) {
 			pthread_mutex_unlock(&ctx->output_lock);
 			break;
 		}
-
-
+		
 		aux = heap_top(heap);
 		memcpy(data, aux, sizeof(process_packet_t));
 		heap_pop(heap);
+
+		if (heap->size == 50) {
+            pthread_cond_broadcast(&ctx->write);
+        }
 		
 		pthread_mutex_unlock(&ctx->output_lock);
 
 		if (data->valid == 1) {
 			fprintf(ctx->out, "PASS %016lx %d\n", data->hash, data->timestamp);
-			printf("PASS %016lx %d\n", data->hash, data->timestamp);
-		fflush(ctx->out);
-
+			fflush(ctx->out);
 		} else {
 			fprintf(ctx->out, "DROP %016lx %d\n", data->hash, data->timestamp);
-			printf("DROP %016lx %d\n", data->hash, data->timestamp);
-		fflush(ctx->out);
-
+			fflush(ctx->out);
 		}
-
-		fflush(ctx->out);
 	}
 	
 	free(data);
@@ -137,6 +136,7 @@ int create_consumers(pthread_t *tids,
 	arg->consumers = num_consumers;
 	arg->done = 0;
 	pthread_mutex_init(&arg->output_lock, NULL);
+	pthread_cond_init(&arg->write, NULL);
 
 	arg->heap = heap_init(sizeof(process_packet_t), cmp_function);
 
