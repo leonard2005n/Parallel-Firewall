@@ -8,7 +8,7 @@
 // Get the index of the parent
 #define GO_UP(x) (((x) - 1) >> 1)
 
-// Get the index of the left child 
+// Get the index of the left child
 #define GO_LEFT(x) (((x) << 1) + 1)
 
 // Get the index of the right child
@@ -16,14 +16,9 @@
 
 typedef struct {
 	void *arr;
-
 	int size;
 	int capacity;
 	size_t data_size;
-	pthread_cond_t print;
-	pthread_mutex_t lock;
-
-
 	int (*cmp)(const void *key1, const void *key2);
 } heap_t;
 
@@ -47,3 +42,6 @@ void push_up(heap_t *heap, int pos);
 
 // Function that deletes the first element
 void heap_pop(heap_t *heap);
+
+// Function that frees the heap
+void free_heap(heap_t *heap);

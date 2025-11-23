@@ -3,6 +3,12 @@
 #ifndef __SO_CONSUMER_H__
 #define __SO_CONSUMER_H__
 
+#include <pthread.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdio.h>
+#include "consumer.h"
+#include "utils.h"
 #include "ring_buffer.h"
 #include "packet.h"
 #include "heap.h"
