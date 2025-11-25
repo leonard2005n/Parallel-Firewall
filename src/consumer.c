@@ -11,7 +11,6 @@
 
 void *consumer_thread(void *arg)
 {
-	/* TODO: implement consumer thread */
 	so_consumer_ctx_t *ctx = (so_consumer_ctx_t *)arg;
 
 	so_ring_buffer_t *ring = ctx->producer_rb;
@@ -34,10 +33,8 @@ void *consumer_thread(void *arg)
 			packet.hash = packet_hash(data);
 			packet.timestamp = header.timestamp;
 
-
 			pthread_mutex_lock(&ctx->output_lock);
 			heap_insert(heap, &packet);
-
 
 			if (heap->size > 200)
 				pthread_cond_signal(&ctx->print);
@@ -71,7 +68,6 @@ void *consumer_print(void *arg)
 	so_consumer_ctx_t *ctx = (so_consumer_ctx_t *)arg;
 	heap_t *heap = ctx->heap;
 	process_packet_t *data = malloc(sizeof(process_packet_t));
-
 	char *aux;
 
 	while (1) {
