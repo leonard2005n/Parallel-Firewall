@@ -7,8 +7,6 @@
 
 int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 {
-	/* TODO: implement ring_buffer_init */
-
 	if (!ring) {
 		perror("ALLOC ERROR");
 		return -1;
@@ -22,18 +20,12 @@ int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 		exit(-1);
 	}
 
-	printf("%ld\n", ring->cap);
-	// fflush(stdin);
-
 	ring->write_pos = 0;
 	ring->read_pos = 0;
-
-	// printf("%ld %ld %ld\n", ring->write_pos, ring->read_pos, ring->cap);
 	ring->no_stop = 1;
 
 	// Mutex
 	pthread_mutex_init(&ring->lock, NULL);
-	// pthread_mutex_lock(&ring->lock);
 
 	// Cond init
 	pthread_cond_init(&ring->full, NULL);
@@ -44,13 +36,9 @@ int ring_buffer_init(so_ring_buffer_t *ring, size_t cap)
 
 ssize_t ring_buffer_enqueue(so_ring_buffer_t *ring, void *data, size_t size)
 {
-	/* TODO: implement ring_buffer_enqueue */
-
 	pthread_mutex_lock(&ring->lock);
 
-
 	while (ring->read_pos == (ring->write_pos + size) % ring->cap && ring->no_stop) {
-		// pthread_mutex_unlock(&ring->lock);
 		pthread_cond_broadcast(&ring->full);
 		pthread_cond_wait(&ring->empty, &ring->lock);
 	}
@@ -74,10 +62,7 @@ ssize_t ring_buffer_enqueue(so_ring_buffer_t *ring, void *data, size_t size)
 
 ssize_t ring_buffer_dequeue(so_ring_buffer_t *ring, void *data, size_t size)
 {
-	/* TODO: Implement ring_buffer_dequeue */
-
 	pthread_mutex_lock(&ring->lock);
-
 
 	while (ring->read_pos == ring->write_pos && ring->no_stop) {
 		pthread_cond_signal(&ring->empty);
@@ -107,9 +92,6 @@ ssize_t ring_buffer_dequeue(so_ring_buffer_t *ring, void *data, size_t size)
 
 void ring_buffer_destroy(so_ring_buffer_t *ring)
 {
-	/* TODO: Implement ring_buffer_destroy */
-	// (void) ring;
-
 	free(ring->data);
 	pthread_mutex_destroy(&ring->lock);
 	pthread_cond_destroy(&ring->full);
@@ -118,7 +100,6 @@ void ring_buffer_destroy(so_ring_buffer_t *ring)
 
 void ring_buffer_stop(so_ring_buffer_t *ring)
 {
-	/* TODO: Implement ring_buffer_stop */
 	pthread_mutex_lock(&ring->lock);
 
 	ring->no_stop = 0;
